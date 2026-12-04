@@ -49,10 +49,7 @@
         "laravel": {
             "providers": [
                 "Daworks\\SimpleNEasyNotification\\SensServiceProvider"
-            ],
-            "aliases": {
-                "Sens": "Daworks\\SimpleNEasyNotification\\Facades\\Sens"
-            }
+            ]
         }
     },
     "config": {

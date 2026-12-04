@@ -18,8 +18,8 @@
 ## 요구 사항
 
 - PHP 8.2 이상
-- Laravel 11, 12, 13
-- Guzzle 7 또는 8
+- Laravel 11, 12, 13 (Laravel 11은 지원이 끝나 composer 보안 차단에 걸릴 수 있습니다)
+- Guzzle 7 또는 8 (Guzzle 8은 Laravel 13에서만 설치됩니다)
 
 ## 설치
 
@@ -140,8 +140,8 @@ BrandMessage::create(BrandMessage::IMAGE)
     ->image($imageId, $imageUrl)
     ->coupon('10% 할인 쿠폰', '이번 주 한정', ['linkMobile' => 'https://example.com/coupon']);
 
-// 브랜드 메시지: 기본형(템플릿)
-BrandMessage::create()
+// 브랜드 메시지: 기본형(템플릿). 메시지 타입은 템플릿의 타입과 같아야 합니다.
+BrandMessage::create(BrandMessage::IMAGE)
     ->template('TEMPLATE_CODE')
     ->to('01011112222', ['templateParameters' => ['이름' => '홍길동']]);
 ```

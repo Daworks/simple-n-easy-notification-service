@@ -14,8 +14,6 @@ use Daworks\SimpleNEasyNotification\Support\KakaoMessage;
  */
 class AlimTalkMessage extends KakaoMessage
 {
-    protected ?string $scheduleCode = null;
-
     public function __construct(?string $templateCode = null)
     {
         $this->templateCode = $templateCode;
@@ -40,18 +38,5 @@ class AlimTalkMessage extends KakaoMessage
         $this->shared['headerContent'] = $headerContent;
 
         return $this;
-    }
-
-    /** 콘솔에 등록한 발송 스케줄 코드. */
-    public function schedule(string $scheduleCode): static
-    {
-        $this->scheduleCode = $scheduleCode;
-
-        return $this;
-    }
-
-    protected function requestFields(): array
-    {
-        return parent::requestFields() + ['scheduleCode' => $this->scheduleCode];
     }
 }
