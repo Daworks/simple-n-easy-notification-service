@@ -1,0 +1,63 @@
+{
+    "name": "daworks/simple-n-easy-notification-service",
+    "description": "Laravel notification channels and mail transport for NAVER Cloud Simple & Easy Notification Service (SMS, LMS, MMS, AlimTalk, Brand Message, Mail).",
+    "keywords": [
+        "laravel",
+        "ncloud",
+        "sens",
+        "sms",
+        "alimtalk",
+        "brand-message",
+        "mail",
+        "notification"
+    ],
+    "license": "MIT",
+    "homepage": "https://github.com/Daworks/simple-n-easy-notification-service",
+    "authors": [
+        {
+            "name": "Deokhyoung Lee",
+            "email": "dhlee@daworks.io"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "guzzlehttp/guzzle": "^7.2|^8.0",
+        "illuminate/mail": "^11.0|^12.0|^13.0",
+        "illuminate/notifications": "^11.0|^12.0|^13.0",
+        "illuminate/support": "^11.0|^12.0|^13.0",
+        "symfony/mailer": "^7.0|^8.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0|^10.0|^11.0",
+        "phpunit/phpunit": "^10.5|^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Daworks\\SimpleNEasyNotification\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Daworks\\SimpleNEasyNotification\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Daworks\\SimpleNEasyNotification\\SensServiceProvider"
+            ],
+            "aliases": {
+                "Sens": "Daworks\\SimpleNEasyNotification\\Facades\\Sens"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
