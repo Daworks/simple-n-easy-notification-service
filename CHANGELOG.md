@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-04
 
 첫 릴리스. Laravel 11·12·13, PHP 8.2 이상, Guzzle 7·8을 지원합니다.
 
