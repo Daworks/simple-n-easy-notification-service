@@ -89,7 +89,7 @@ class SensServiceProvider extends ServiceProvider
     {
         $config = array_replace(
             static::config($app, 'mail'),
-            array_intersect_key($mailerConfig, array_flip(['service_id', 'individual', 'attachments', 'lang', 'legacy_file_url']))
+            array_intersect_key($mailerConfig, array_flip(['service_id', 'individual', 'attachments', 'lang', 'legacy_file_url', 'legacy_upload_attempts']))
         );
 
         return new NcloudTransport(
@@ -123,7 +123,8 @@ class SensServiceProvider extends ServiceProvider
         if (strtolower($mode) === 'legacy') {
             return new LegacyFileUploader(
                 $app->make(ApiClient::class),
-                (string) ($mailConfig['legacy_file_url'] ?? '') ?: LegacyFileUploader::DEFAULT_URL
+                (string) ($mailConfig['legacy_file_url'] ?? '') ?: LegacyFileUploader::DEFAULT_URL,
+                (int) ($mailConfig['legacy_upload_attempts'] ?? LegacyFileUploader::DEFAULT_ATTEMPTS)
             );
         }
 

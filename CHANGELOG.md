@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.1] - 2026-12-04
+
+### 수정
+
+- legacy 첨부 업로드가 응답을 받지 못하면(연결 실패·타임아웃) 다시 올립니다. 기존 파일 API가 가끔 응답 없이 멈추기 때문입니다. 횟수는 `mail.legacy_upload_attempts`(`SENS_MAIL_LEGACY_UPLOAD_ATTEMPTS`, 기본 3)로 정하고, 오류 응답은 다시 시도하지 않습니다.
+- 업로드 실패 예외 메시지에 파일 이름과 시도 횟수를 담습니다.
+
+### 문서
+
+- legacy 첨부 방식(첨부마다 `/api/v1/files` 업로드 → 메일 v2 `attachFileIds`)이 이관된 프로젝트에서 실제로 동작함을 확인하고 README에 적었습니다.
+
 ## [1.0.0] - 2026-12-04
 
 첫 릴리스. Laravel 11·12·13, PHP 8.2 이상, Guzzle 7·8을 지원합니다.

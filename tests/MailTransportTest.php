@@ -136,6 +136,115 @@ class MailTransportTest extends TestCase
         $this->assertSame(['LEGACY-1'], $this->requestJson(1)['attachFileIds']);
     }
 
+    protected function legacyUploaded(string $fileId): \GuzzleHttp\Psr7\Response
+    {
+        return self::jsonResponse(201, ['tempRequestId' => 't', 'files' => [['fileName' => 'f', 'fileSize' => 1, 'fileId' => $fileId]]]);
+    }
+
+    protected static function connectFailure(): \GuzzleHttp\Exception\ConnectException
+    {
+        return new \GuzzleHttp\Exception\ConnectException(
+            'cURL error 28: Operation timed out',
+            new \GuzzleHttp\Psr7\Request('POST', 'https://mail.apigw.ntruss.com/api/v1/files')
+        );
+    }
+
+    public function test_legacy_mode_uploads_each_attachment_then_sends_all_file_ids(): void
+    {
+        $this->app['config']->set(Package::CONFIG.'.mail.attachments', 'legacy');
+        $this->fakeHttp([$this->legacyUploaded('LEGACY-1'), $this->legacyUploaded('LEGACY-2'), $this->accepted()]);
+
+        Mail::raw('첨부 두 개', function (Message $message) {
+            $message->to('user@example.com')->subject('첨부')
+                ->attachData('PDF', 'a.pdf', ['mime' => 'application/pdf'])
+                ->attachData('TXT', 'b.txt', ['mime' => 'text/plain']);
+        });
+
+        $this->assertCount(3, $this->history);
+        $this->assertSame('/api/v1/files', $this->requestTarget(0));
+        $this->assertSame('/api/v1/files', $this->requestTarget(1));
+        $this->assertNotEmpty($this->request(0)->getHeaderLine('x-ncp-apigw-signature-v2'));
+        $this->assertStringContainsString('filename="a.pdf"', (string) $this->request(0)->getBody());
+        $this->assertStringContainsString('Content-Type: application/pdf', (string) $this->request(0)->getBody());
+        $this->assertStringContainsString('filename="b.txt"', (string) $this->request(1)->getBody());
+
+        $this->assertSame('/mail/v2/services/'.self::MAIL_SERVICE_ID.'/requests', $this->requestTarget(2));
+        $this->assertSame(['LEGACY-1', 'LEGACY-2'], $this->requestJson(2)['attachFileIds']);
+    }
+
+    public function test_legacy_upload_is_retried_when_no_response_arrives(): void
+    {
+        $this->app['config']->set(Package::CONFIG.'.mail.attachments', 'legacy');
+        $this->fakeHttp([self::connectFailure(), self::connectFailure(), $this->legacyUploaded('LEGACY-3'), $this->accepted()]);
+
+        Mail::raw('첨부', function (Message $message) {
+            $message->to('user@example.com')->subject('첨부')->attachData('PDF', 'a.pdf');
+        });
+
+        $this->assertCount(4, $this->history);
+        $this->assertSame(['LEGACY-3'], $this->requestJson(3)['attachFileIds']);
+    }
+
+    public function test_legacy_upload_gives_up_after_configured_attempts(): void
+    {
+        $this->app['config']->set(Package::CONFIG.'.mail.attachments', 'legacy');
+        $this->app['config']->set(Package::CONFIG.'.mail.legacy_upload_attempts', 2);
+        $this->fakeHttp([self::connectFailure(), self::connectFailure(), $this->accepted()]);
+
+        try {
+            Mail::raw('첨부', fn (Message $m) => $m->to('user@example.com')->subject('첨부')->attachData('PDF', 'a.pdf'));
+            $this->fail('업로드가 끝내 실패하면 예외가 나야 한다.');
+        } catch (TransportException $e) {
+            $this->assertStringContainsString('a.pdf', $e->getMessage());
+            $this->assertStringContainsString('2회 시도', $e->getMessage());
+        }
+
+        $this->assertCount(2, $this->history, '업로드에 실패하면 발송 요청을 보내지 않는다.');
+    }
+
+    public function test_legacy_upload_error_response_is_not_retried(): void
+    {
+        $this->app['config']->set(Package::CONFIG.'.mail.attachments', 'legacy');
+        $this->fakeHttp([self::jsonResponse(400, ['errorCode' => '77101', 'message' => 'Invalid file']), $this->accepted()]);
+
+        try {
+            Mail::raw('첨부', fn (Message $m) => $m->to('user@example.com')->subject('첨부')->attachData('PDF', 'a.pdf'));
+            $this->fail('업로드 오류 응답이면 예외가 나야 한다.');
+        } catch (TransportException $e) {
+            $this->assertInstanceOf(SensException::class, $e->getPrevious());
+            $this->assertStringContainsString('1회 시도', $e->getMessage());
+        }
+
+        $this->assertCount(1, $this->history);
+    }
+
+    public function test_legacy_mode_refuses_oversized_attachments_before_uploading(): void
+    {
+        $this->app['config']->set(Package::CONFIG.'.mail.attachments', 'legacy');
+        $this->fakeHttp([$this->legacyUploaded('L1'), $this->legacyUploaded('L2'), $this->legacyUploaded('L3'), $this->accepted()]);
+
+        try {
+            Mail::raw('첨부', fn (Message $m) => $m->to('user@example.com')->subject('첨부')
+                ->attachData(str_repeat('a', NcloudTransport::MAX_FILE_BYTES + 1), 'big.pdf'));
+            $this->fail('10MB 를 넘는 첨부는 거부해야 한다.');
+        } catch (TransportException $e) {
+            $this->assertStringContainsString('big.pdf', $e->getMessage());
+        }
+
+        $this->assertSame([], $this->history);
+
+        try {
+            $nine = str_repeat('a', 9 * 1024 * 1024);
+            Mail::raw('첨부', fn (Message $m) => $m->to('user@example.com')->subject('첨부')
+                ->attachData($nine, 'a.pdf')->attachData($nine, 'b.pdf')->attachData($nine, 'c.pdf'));
+            $this->fail('합계 20MB 를 넘는 첨부는 거부해야 한다.');
+        } catch (TransportException $e) {
+            $this->assertStringContainsString('20MB', $e->getMessage());
+        }
+
+        $this->assertCount(2, $this->history, '합계를 넘는 순간 멈추고 발송 요청은 보내지 않는다.');
+    }
+
     public function test_custom_uploader_class_can_be_configured(): void
     {
         $this->app['config']->set(Package::CONFIG.'.mail.attachments', FakeUploader::class);
