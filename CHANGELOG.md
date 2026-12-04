@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2] - 2026-12-04
+
+### 변경
+
+- 메일 첨부 기본값을 `reject`에서 `legacy`로 바꿨습니다. `SENS_MAIL_ATTACHMENTS`를 정하지 않으면 첨부마다 기존 파일 API(`/api/v1/files`)로 올리고 그 `fileId`를 메일 v2 `attachFileIds`에 넣습니다. 이관된 프로젝트가 아니면 업로드가 실패해 예외가 나므로, 첨부를 막으려면 `reject`로 둡니다.
+- `mail.attachments`에 알 수 없는 값을 넣으면 메일 transport를 만들 때 예외를 냅니다. 오타로 첨부 처리 방식이 바뀌지 않게 하기 위해서입니다.
+
 ## [1.0.1] - 2026-12-04
 
 ### 수정

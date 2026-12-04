@@ -3,6 +3,7 @@
 namespace Daworks\SimpleNEasyNotification;
 
 use Daworks\SimpleNEasyNotification\AlimTalk\AlimTalkChannel;
+use Daworks\SimpleNEasyNotification\Exceptions\SensException;
 use Daworks\SimpleNEasyNotification\AlimTalk\AlimTalkClient;
 use Daworks\SimpleNEasyNotification\BrandMessage\BrandMessageChannel;
 use Daworks\SimpleNEasyNotification\BrandMessage\BrandMessageClient;
@@ -112,15 +113,21 @@ class SensServiceProvider extends ServiceProvider
     }
 
     /**
-     * mail.attachments 값: reject(기본), legacy, 또는 AttachmentUploader 구현 클래스 이름.
+     * mail.attachments 값: legacy(기본, 비어 있을 때도), reject, 또는 AttachmentUploader 구현 클래스 이름.
      *
      * @param  array<string, mixed>  $mailConfig
+     *
+     * @throws SensException 알 수 없는 값일 때. 오타로 첨부 처리 방식이 바뀌지 않게 막는다.
      */
     protected static function attachmentUploader(Container $app, array $mailConfig): AttachmentUploader
     {
-        $mode = (string) ($mailConfig['attachments'] ?? '');
+        $mode = trim((string) ($mailConfig['attachments'] ?? ''));
 
-        if (strtolower($mode) === 'legacy') {
+        if (strtolower($mode) === 'reject') {
+            return new RejectAttachments;
+        }
+
+        if ($mode === '' || strtolower($mode) === 'legacy') {
             return new LegacyFileUploader(
                 $app->make(ApiClient::class),
                 (string) ($mailConfig['legacy_file_url'] ?? '') ?: LegacyFileUploader::DEFAULT_URL,
@@ -128,11 +135,15 @@ class SensServiceProvider extends ServiceProvider
             );
         }
 
-        if ($mode !== '' && is_a($mode, AttachmentUploader::class, true)) {
+        if (is_a($mode, AttachmentUploader::class, true)) {
             return $app->make($mode);
         }
 
-        return new RejectAttachments;
+        throw new SensException(sprintf(
+            'mail.attachments 값 [%s] 을(를) 알 수 없습니다. legacy, reject 또는 %s 구현 클래스 이름을 쓰세요.',
+            $mode,
+            AttachmentUploader::class
+        ));
     }
 
     /**

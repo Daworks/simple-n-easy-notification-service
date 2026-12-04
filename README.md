@@ -199,15 +199,14 @@ public function headers(): Headers
 
 #### 메일 제약
 
-- **첨부 파일**: SENS 메일 API에는 아직 첨부 업로드 API가 없어서, 기본 설정에서는 첨부가 있으면 보내지 않고 예외를 냅니다. 처리 방법은 세 가지입니다.
-  - 이미 등록한 파일 아이디를 `NcloudTransport::HEADER_ATTACH_FILE_IDS` 헤더에 쉼표로 구분해 넘깁니다.
-  - Cloud Outbound Mailer에서 이관된 프로젝트라면 `SENS_MAIL_ATTACHMENTS=legacy`로 기존 파일 API를 씁니다. 아래 "legacy 첨부"를 참고하세요.
-  - `AttachmentUploader`를 구현한 클래스 이름을 `mail.attachments`에 넣습니다.
-- **legacy 첨부**: 첨부마다 기존 Cloud Outbound Mailer 파일 API(`POST https://mail.apigw.ntruss.com/api/v1/files`)로 올리고, 받은 `fileId`를 메일 v2 발송의 `attachFileIds`에 넣습니다. 이관된 프로젝트에서 이렇게 보낸 메일에 첨부가 실제로 붙어 오는 것을 확인했습니다.
-  - 기존 파일 API는 이관된 프로젝트에서만, SENS 통합(2026-09-17) 후 12개월 동안 쓸 수 있습니다. 같은 경로의 `/api/v2/...`나 `/mail/v2/.../files` 같은 업로드 API는 없습니다(404).
+- **첨부 파일**: SENS 메일 v2 API에는 첨부 업로드 API가 없습니다(`/api/v2/files`, `/mail/v2/files`, `/mail/v2/services/{serviceId}/files` 모두 404). 그래서 기본값(`SENS_MAIL_ATTACHMENTS=legacy`)은 첨부마다 기존 Cloud Outbound Mailer 파일 API(`POST https://mail.apigw.ntruss.com/api/v1/files`)로 올리고, 받은 `fileId`를 메일 v2 발송의 `attachFileIds`에 넣습니다. 이 방식으로 보낸 메일에 첨부가 실제로 붙어 오는 것을 확인했습니다.
+  - Cloud Outbound Mailer에서 **이관된 프로젝트에서만** 동작합니다. 기존 파일 API는 SENS 통합(2026-09-17) 후 **12개월 동안만** 쓸 수 있습니다.
+  - 이관 프로젝트가 아니거나 기존 파일 API를 더 쓸 수 없으면 업로드가 실패하고, 메일을 보내지 않고 `TransportException`을 냅니다.
   - 파일당 10MB, 합계 20MB를 넘으면 올리기 전에 거부합니다.
-  - 응답을 받지 못한 실패(연결 실패·타임아웃)는 `SENS_MAIL_LEGACY_UPLOAD_ATTEMPTS`(기본 3)번까지 다시 올립니다. 오류 응답(4xx·5xx)은 다시 시도하지 않습니다.
-  - 업로드가 끝내 실패하면 발송 요청을 보내지 않고 `TransportException`을 냅니다.
+  - 응답을 받지 못한 업로드(연결 실패·타임아웃)는 `SENS_MAIL_LEGACY_UPLOAD_ATTEMPTS`(기본 3)번까지 다시 올립니다. 오류 응답(4xx·5xx)은 다시 시도하지 않습니다.
+  - 첨부를 막으려면 `SENS_MAIL_ATTACHMENTS=reject`로 둡니다. 첨부가 있으면 API를 부르지 않고 바로 예외를 냅니다.
+  - 이미 등록한 파일 아이디는 `NcloudTransport::HEADER_ATTACH_FILE_IDS` 헤더에 쉼표로 구분해 넘길 수 있습니다.
+  - 다른 업로드 방식을 쓰려면 `AttachmentUploader`를 구현한 클래스 이름을 `mail.attachments`에 넣습니다. 이 셋이 아닌 값은 설정 오류로 예외를 냅니다.
 - **Reply-To와 사용자 정의 헤더**: API에 해당 필드가 없어 전달되지 않습니다.
 - **`${...}` 표기**: 제목과 본문의 `${이름}`은 치환 변수로 처리됩니다. 값을 주지 않으면 발송이 거부되니 본문에 이 표기를 그대로 쓰지 마세요.
 

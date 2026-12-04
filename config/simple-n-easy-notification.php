@@ -99,13 +99,13 @@ return [
     |
     | lang: API 오류 메시지 언어 (ko-KR, en-US, ja-JP)
     |
-    | attachments: 첨부 파일 처리 방식.
-    |   reject — 첨부가 있으면 발송하지 않고 예외를 던진다. (기본값)
-    |            SENS 메일 v2 API 에는 첨부 파일 업로드 API 가 아직 없다.
-    |   legacy — 첨부마다 예전 Cloud Outbound Mailer 파일 API(/api/v1/files)로
+    | attachments: 첨부 파일 처리 방식. SENS 메일 v2 API 에는 첨부 업로드 API 가 없다.
+    |   legacy — (기본값) 첨부마다 예전 Cloud Outbound Mailer 파일 API(/api/v1/files)로
     |            올리고, 받은 fileId 를 v2 발송의 attachFileIds 에 넣는다.
     |            Cloud Outbound Mailer 에서 이관된 프로젝트에서만, 이관 후
-    |            12개월 동안 쓸 수 있다.
+    |            12개월 동안 쓸 수 있다. 이관 프로젝트가 아니면 업로드가 실패해
+    |            발송하지 않고 예외를 던진다.
+    |   reject — 첨부가 있으면 API 를 부르지 않고 바로 예외를 던진다.
     |
     | legacy_upload_attempts: legacy 업로드가 응답을 받지 못했을 때(연결 실패·
     |   타임아웃) 몇 번까지 올려 볼지. 4xx·5xx 응답은 다시 시도하지 않는다.
@@ -116,7 +116,7 @@ return [
         'service_id' => env('SENS_MAIL_SERVICE_ID'),
         'individual' => env('SENS_MAIL_INDIVIDUAL', false),
         'lang' => env('SENS_MAIL_LANG', 'ko-KR'),
-        'attachments' => env('SENS_MAIL_ATTACHMENTS', 'reject'),
+        'attachments' => env('SENS_MAIL_ATTACHMENTS', 'legacy'),
         'legacy_file_url' => env('SENS_MAIL_LEGACY_FILE_URL', 'https://mail.apigw.ntruss.com/api/v1/files'),
         'legacy_upload_attempts' => env('SENS_MAIL_LEGACY_UPLOAD_ATTEMPTS', 3),
     ],

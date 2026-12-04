@@ -99,8 +99,40 @@ class MailTransportTest extends TestCase
         $this->assertSame(['F-1', 'F-2'], $body['attachFileIds']);
     }
 
-    public function test_attachments_are_refused_by_default_without_calling_the_api(): void
+    public function test_attachments_use_legacy_upload_by_default(): void
     {
+        $this->assertSame('legacy', config(Package::CONFIG.'.mail.attachments'));
+        $this->fakeHttp([$this->legacyUploaded('DEFAULT-1'), $this->accepted()]);
+
+        Mail::raw('첨부', fn (Message $m) => $m->to('user@example.com')->subject('첨부')->attachData('PDF', 'a.pdf'));
+
+        $this->assertSame('/api/v1/files', $this->requestTarget(0));
+        $this->assertSame(['DEFAULT-1'], $this->requestJson(1)['attachFileIds']);
+    }
+
+    public function test_empty_attachments_setting_means_legacy(): void
+    {
+        $this->app['config']->set(Package::CONFIG.'.mail.attachments', '');
+        $this->fakeHttp([$this->legacyUploaded('EMPTY-1'), $this->accepted()]);
+
+        Mail::raw('첨부', fn (Message $m) => $m->to('user@example.com')->subject('첨부')->attachData('PDF', 'a.pdf'));
+
+        $this->assertSame(['EMPTY-1'], $this->requestJson(1)['attachFileIds']);
+    }
+
+    public function test_unknown_attachments_setting_is_rejected(): void
+    {
+        $this->app['config']->set(Package::CONFIG.'.mail.attachments', 'rejcet');
+
+        $this->expectException(SensException::class);
+        $this->expectExceptionMessage('rejcet');
+
+        Mail::raw('x', fn (Message $m) => $m->to('user@example.com')->subject('x'));
+    }
+
+    public function test_reject_mode_refuses_attachments_without_calling_the_api(): void
+    {
+        $this->app['config']->set(Package::CONFIG.'.mail.attachments', 'reject');
         $this->fakeHttp([]);
 
         try {
